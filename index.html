@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>day 27</title>
+<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; background: #0b1a5c; }
+  body { margin: 0; color: #e6ebf7; text-align: center; font-family: "Special Elite", "Courier New", monospace; }
+  main { max-width: 420px; margin: 0 auto; padding: 36px 18px 50px; }
+  h1 { margin: 0; font: clamp(5rem, 26vw, 7rem)/.9 "Londrina Solid", "Impact", sans-serif; text-shadow: 4px 4px 0 #1d4dff; }
+  #status { margin: 24px 0; min-height: 1.5em; }
+
+  .discs { display: flex; justify-content: center; gap: 24px; margin-bottom: 28px; }
+  .disc {
+    width: 42%; max-width: 160px; aspect-ratio: 1; padding: 0; border-radius: 50%;
+    border: 4px solid #e6ebf7; cursor: pointer;
+    background: radial-gradient(circle, #0b1a5c 0 11%, #e6ebf7 12% 26%, #1d4dff 27%);
+    font: 2rem "Londrina Solid", "Impact", sans-serif; color: #e6ebf7;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .disc:disabled { cursor: default; opacity: .5; }
+  .disc.picked { border-color: #62cbff; animation: spin .8s ease-out; }
+  .disc:focus-visible { outline: 3px dashed #62cbff; outline-offset: 4px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .clock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .clock div { padding: 10px 0; border: 2px solid #62cbff; border-radius: 8px; }
+  .clock b { display: block; font: 2.2rem "Londrina Solid", "Impact", sans-serif; }
+  .clock span { font-size: .72rem; }
+
+  .box { padding: 16px 12px; background: #e6ebf7; color: #070d2e; border-radius: 8px; }
+  .box p { margin: 0 0 10px; }
+  input { width: 100%; padding: 10px; font: inherit; font-size: 1rem; border: 2px dashed #1d4dff; }
+  .copy {
+    width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 6px; cursor: pointer;
+    background: #1d4dff; color: #fff; font: 1.5rem "Londrina Solid", "Impact", sans-serif;
+  }
+  .box .tiny { margin: 10px 0 0; font-size: .8rem; }
+  @media (prefers-reduced-motion: reduce) { .disc.picked { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>day 27</h1>
+  <p>of 31!</p>
+  <p id="status" aria-live="polite">opens on the 27th of december</p>
+
+  <div class="discs">
+    <button class="disc" type="button" disabled data-link="https://aliceinchains94.github.io/nirvanalbum/">1</button>
+    <button class="disc" type="button" disabled data-link="https://aliceinchains94.github.io/calloascii/">2</button>
+  </div>
+
+  <div class="clock" id="clock" role="timer">
+    <div><b id="cd">0</b><span>days</span></div>
+    <div><b id="ch">00</b><span>hours</span></div>
+    <div><b id="cm">00</b><span>min</span></div>
+    <div><b id="cs">00</b><span>sec</span></div>
+  </div>
+
+  <div class="box" id="box" hidden>
+    <p id="label">link</p>
+    <input id="gamelink" type="text" readonly aria-label="link">
+    <button class="copy" id="copyBtn" type="button">copy it</button>
+    <p class="tiny">paste it into your browser<br>(or press and hold the box to copy)</p>
+  </div>
+</main>
+
+<script>
+  var UNLOCK = new Date("2026-12-27T00:00:00+03:00");
+  var PREVIEW = false;
+
+  function el(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  var discs = document.querySelectorAll(".disc");
+  var input = el("gamelink");
+  var isOpen = false;
+  var timer = null;
+
+  function showOpen() {
+    isOpen = true;
+    clearInterval(timer);
+    el("clock").hidden = true;
+    el("status").textContent = "it's open! pick a disc";
+    discs.forEach(function (d) { d.disabled = false; });
+  }
+
+  function tick() {
+    if (isOpen) return;
+    var left = UNLOCK.getTime() - Date.now();
+    if (PREVIEW || left <= 0) { showOpen(); return; }
+    var s = Math.floor(left / 1000);
+    el("cd").textContent = Math.floor(s / 86400);
+    el("ch").textContent = pad(Math.floor(s % 86400 / 3600));
+    el("cm").textContent = pad(Math.floor(s % 3600 / 60));
+    el("cs").textContent = pad(s % 60);
+  }
+
+  timer = setInterval(tick, 1000);
+  tick();
+
+  discs.forEach(function (d) {
+    d.addEventListener("click", function () {
+      discs.forEach(function (other) { other.classList.remove("picked"); });
+      d.classList.add("picked");
+      input.value = d.dataset.link;
+      el("label").textContent = "disc " + d.textContent;
+      el("copyBtn").textContent = "copy it";
+      el("box").hidden = false;
+      el("box").scrollIntoView({ block: "nearest" });
+    });
+  });
+
+  el("copyBtn").addEventListener("click", function () {
+    var btn = this;
+    function done(ok) {
+      btn.textContent = ok ? "copied!" : "press and hold the box to copy";
+    }
+    function fallback() {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, 9999);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      done(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(input.value).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  });
+</script>
+</body>
+</html>
